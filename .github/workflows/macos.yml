@@ -22,3 +22,10 @@ jobs:
         run: ./build.sh
       - name: Check mixer and web player controls without hardware
         run: ./tests/run.sh offline
+      - name: Package both Intel and Apple silicon builds
+        run: ./scripts/package-mac.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macOS-installer
+          path: dist/DeckPort-*-macOS-universal.pkg
+          if-no-files-found: error

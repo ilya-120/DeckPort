@@ -22,3 +22,13 @@ xcuserdata/
 *.flac
 *.ogg
 *.aac
+
+# Local Windows builds and release artifacts
+Windows/bin/
+Windows/obj/
+.vs/
+*.user
+*.pkg
+*.dmg
+*.exe
+*.pdb

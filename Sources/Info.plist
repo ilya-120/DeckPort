@@ -8,8 +8,8 @@
   <key>CFBundleIdentifier</key><string>local.deckport.ddj400</string>
   <key>CFBundleIconFile</key><string>DeckPort.icns</string>
   <key>CFBundleDevelopmentRegion</key><string>ru</string>
-  <key>CFBundleShortVersionString</key><string>1.1</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>1.2</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>LSMultipleInstancesProhibited</key><true/>

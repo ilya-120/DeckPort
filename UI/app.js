@@ -11,7 +11,18 @@ const icons={
  prev:'M6 5v14 M18 5v14L8 12Z',next:'M18 5v14 M6 5v14l10-7Z',toggle:'M4 5v14l9-7zM16 5v14M20 5v14'
 };
 function icon(key){return '<svg viewBox="0 0 24 24" fill="'+(key==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(key==='pause'?4:1.75)+'"><path d="'+icons[key]+'"/></svg>'}
-const post=(action,deck=0,value=0,route=false)=>window.webkit.messageHandlers.deck.postMessage({action,deck,value,route});
+const windows=!!window.chrome?.webview;
+function post(action,deck=0,value=0,route=false){
+ const message={action,deck,value,route};
+ if(windows)window.chrome.webview.postMessage(message);
+ else window.webkit.messageHandlers.deck.postMessage(message);
+}
+if(windows){
+ window.chrome.webview.addEventListener('message',e=>window.receive(e.data.event,e.data.data));
+ $('#choice p:nth-of-type(2)').textContent='Для веб-плееров выберите DDJ-400 в настройках звука Windows. Убавьте MASTER LEVEL. Системный выход остаётся выбранным и после закрытия приложения.';
+ $('#keep').textContent='Оставить текущий выход';
+ $('#go').textContent='Настроить звук Windows';
+}
 let state,pending,timeout,lastIndex=-1,dragging=null;
 const names=["","Яндекс Музыка","Apple Music","SoundCloud"], localTitle=["Дека A","Дека B"];
 const waves=[[],[]], buttons=$$('nav button');
@@ -79,7 +90,7 @@ function display(s){
   $('main').hidden=!!s.mode;$('#web').hidden=!s.mode;
   document.body.classList.toggle('streaming',!!s.mode);
   buttons.forEach((b,i)=>b.classList.toggle('active',i===s.mode));
-  $('#native').hidden=s.mode!==2;
+  $('#native').hidden=windows||s.mode!==2;
   if(!s.mode)resize();
  }
  $('#device').classList.toggle('online',s.audio);
@@ -105,11 +116,25 @@ function display(s){
   $('#route').classList.toggle('routed',s.routed);
   $('#route').disabled=!s.audio||(s.routed&&!s.restore);
   $('#route').textContent=s.routed?(s.restore?'DDJ-400 · Вернуть выход':'Выход DDJ-400'):'На DDJ-400';
+  if(windows){
+    $('#route').disabled=false;
+    $('#route').textContent=s.routed?'DDJ-400 · Звук Windows':'Звук Windows';
+  }
   return;
  }
  $('#webRoute').hidden=!pinned;
  $('#webRoute').disabled=!s.audio||(s.routed&&!s.restore);
  $('#webRoute').textContent=s.routed?(s.restore?'Веб · DDJ-400 · Вернуть выход':'Веб · DDJ-400'):'Веб · На DDJ-400';
+ if(windows){
+   $('#webRoute').disabled=false;
+   $('#webRoute').textContent=s.routed?'Веб · DDJ-400':'Звук Windows';
+   $('#phonesLabel').lastChild.textContent=s.cueAvailable?'Наушники · 3–4':'CUE недоступен';
+   $('#testCue').disabled=!s.cueAvailable;
+   $('#testMaster').disabled=!s.audio;
+   $('#check').disabled=!s.audio;
+   $('#check').title=s.audio?'Проверить выходы без музыки':'Нужен подключённый DDJ-400';
+   $('#sampleRate').textContent=s.audio?(s.sampleRate/1000).toLocaleString('ru')+' кГц':'WASAPI';
+ }
  $('#signal').textContent=s.midi?'MIDI · '+s.events:'MIDI не подключён';
  $('#audio').innerHTML='<i>'+icon('speaker')+'</i>'+(s.audio?'MASTER · RCA 1–2':s.error?'Ошибка аудио '+s.error:'Подключите DDJ-400 по USB');
  if(s.selected!==lastIndex){
@@ -129,7 +154,7 @@ function display(s){
     q('.name').title=q('.name').textContent;
     q('.file').hidden=live;
     q('.spin').style.transform='rotate('+(pos*200)+'deg)';
-    $$('.pfl')[k].disabled=live;
+    $$('.pfl')[k].disabled=live||(windows&&!s.cueAvailable);
     $$('.pfl')[k].classList.toggle('active',!live&&!!d.phones);
     $$('.meter b')[k].style.height=(100-d.peak/127*100)+'%';
     $$('input[data-deck="'+k+'"]').forEach(el=>{
@@ -192,7 +217,7 @@ window.onkeydown=e=>{if(e.key==='Escape')dismiss()};
 buttons.forEach((b,i)=>b.onclick=()=>{
  if(!state||state.mode===i)return;
  if(state.mode||i===0||state.decks.some(d=>d.service)){post('mode',0,i);return}
- pending=i;$('#serviceName').textContent=b.textContent;$('#go').disabled=!state.audio;dialog(false);
+ pending=i;$('#serviceName').textContent=b.textContent;$('#go').disabled=!windows&&!state.audio;dialog(false);
 });
 $('#go').onclick=()=>{dismiss();post('mode',0,pending,true)};
 $('#keep').onclick=()=>{dismiss();post('mode',0,pending)};
