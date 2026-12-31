@@ -15,6 +15,7 @@ namespace DeckPort
         private readonly string level = File.ReadAllText(Path.Combine(UiPath, "level.js"));
         private readonly string transport = File.ReadAllText(Path.Combine(UiPath, "transport.js"));
         private readonly Slot[] slots = {new Slot(), new Slot()};
+        private const string Fixture = "https://fixture.invalid/index.html";
         private CoreWebView2 Active => views[mode]?.CoreWebView2;
 
         private sealed class Info
@@ -67,6 +68,7 @@ namespace DeckPort
             core.Settings.AreHostObjectsAllowed=false;
             core.NavigationStarting += (_, a) =>
             {
+                if (smoke) { a.Cancel=a.Uri!=Fixture; return; }
                 if (Allowed(service,a.Uri)) return;
                 a.Cancel=true;
                 Toast("Ссылка вне сайта сервиса. Используйте кнопку «В браузере».");
@@ -111,9 +113,11 @@ namespace DeckPort
             var view=views[target];
             if (view==null)
             {
-                view=views[target]=new WebView2 { Visible=false, AllowExternalDrop=false, DefaultBackgroundColor=BackColor };
+                // A hidden WinForms control may not create its native handle until shown.
+                view=views[target]=new WebView2 { AllowExternalDrop=false, DefaultBackgroundColor=BackColor };
                 Controls.Add(view);
                 LayoutPlayers();
+                view.BringToFront();
                 try
                 {
                     await view.EnsureCoreWebView2Async(environment);
@@ -126,12 +130,21 @@ namespace DeckPort
                         for (int k=0;k<2;k++)
                             if (slots[k].Service==target) slots[k]=new Slot { Service=target };
                     };
-                    if (smoke) core.NavigateToString("<title>Fixture</title><audio></audio>");
+                    if (smoke)
+                    {
+                        string dir=Path.Combine(environment.UserDataFolder,"fixture");
+                        Directory.CreateDirectory(dir);
+                        File.WriteAllText(Path.Combine(dir,"index.html"),"<title>Fixture</title><audio></audio>");
+                        core.SetVirtualHostNameToFolderMapping("fixture.invalid",dir,CoreWebView2HostResourceAccessKind.Deny);
+                        core.NavigationCompleted += (_, a) => Checks.Log("Local fixture navigation: "+a.IsSuccess+" "+a.WebErrorStatus);
+                        core.Navigate(Fixture);
+                    }
                     else core.Navigate(URLs[target]);
                 }
-                catch
+                catch (Exception ex)
                 {
                     if (closing) return;
+                    if (smoke) Checks.Log(ex.ToString());
                     views[target]=null;
                     view.Dispose();
                     if (mode==target) mode=0;
@@ -147,7 +160,7 @@ namespace DeckPort
             }
         }
         private bool OnPlayer(int service, CoreWebView2 core) =>
-            core!=null && (smoke ? core.Source=="about:blank" : IsPlayer(service,core.Source));
+            core!=null && (smoke ? core.Source==Fixture : IsPlayer(service,core.Source));
         private void Bind(int k)
         {
             if (mode==0 || !OnPlayer(mode,Active)) { Toast("Вернитесь в плеер после входа."); return; }

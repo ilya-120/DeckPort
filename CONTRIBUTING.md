@@ -41,3 +41,9 @@ scripts/cc.sh -Wl,-headerpad,0x1000 tests/routing.m -o .build/route
 ```
 
 In a pull request, describe the change, list the checks you ran and identify any hardware or service behavior you could not verify. Include attribution and license details for third-party material. Contributions are distributed under [GPL-3.0-only](LICENSE).
+
+## Installers
+
+Run `./scripts/package-mac.sh` in a clean macOS checkout with Xcode Command Line Tools to build a universal package for Intel and Apple silicon. The script checks both architectures, extracts the package, verifies the application signature and compares the payload to the staged bundle. The local `native` option builds for the current machine.
+
+For Windows x64, see [build and installer checks](docs/Windows.md#build-on-windows). Run both workflows when changing `UI/`. Automated checks use local fixtures and cannot confirm account access, the hardware headphone path or provider-specific playback.

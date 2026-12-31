@@ -12,10 +12,17 @@ The manufacturer's [DDJ-400 MIDI message list](https://downloads.support.alphath
 
 ## Platforms and services
 
-DeckPort uses system frameworks provided by macOS. The web tabs access third-party sites in WebKit. Their pages, catalogs, accounts and playback services remain subject to the providers' own terms. Check the terms applicable in your region before using playback controls or combining sources, especially for public or commercial use.
+DeckPort uses macOS system frameworks or the Windows APIs. The web tabs access third-party sites through WebKit or WebView2. Their pages, catalogs, accounts and playback services remain subject to the providers' own terms. Check the terms applicable in your region before using playback controls or combining sources, especially for public or commercial use.
 
 - [Apple Media Services](https://www.apple.com/legal/internet-services/itunes/) and [Apple developer terms](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/)
 - [Yandex Music](https://yandex.ru/legal/music_termsofuse/ru/)
 - [SoundCloud](https://soundcloud.com/terms-of-use)
 
 The DeckPort license covers the software. It grants no rights to third-party music, branding or service access. Product names and marks belong to their respective owners and identify compatible devices or websites. DeckPort is independent and has no affiliation with or endorsement from AlphaTheta, Pioneer DJ, Apple, Yandex, SoundCloud or Mixxx.
+
+## Windows build
+
+- [NAudio 2.2.1](https://github.com/naudio/NAudio/tree/v2.2.1) supplies the Core, Midi and Wasapi libraries. See the [MIT license](Windows/NAudio-LICENSE.txt).
+- The [Microsoft.Web.WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4443.33) provides the WinForms control, managed bindings and native loader. The Windows installer places the package license and notices in the application's `Notices` directory. The [Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is installed separately and managed by Microsoft.
+- The [NSIS](https://nsis.sourceforge.io/) installer is built from [Setup.nsi](Windows/Setup.nsi). See the [NSIS license](https://nsis.sourceforge.io/License).
+- The controller protocol references above also apply to [Hardware.cs](Windows/Hardware.cs) and [MainWindow.cs](Windows/MainWindow.cs).
