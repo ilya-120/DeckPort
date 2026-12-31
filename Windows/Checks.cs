@@ -64,6 +64,41 @@ namespace DeckPort
             Checks.Log(error.ToString());
             Close();
         }
+        private async Task WaitFor(Func<bool> condition,string description)
+        {
+            for (int i=0;i<80;i++)
+            {
+                if (condition()) return;
+                await Task.Delay(100);
+            }
+            throw new TimeoutException(description);
+        }
+        private async Task SmokePlayers()
+        {
+            for (int k=0;k<2;k++)
+            {
+                Switch(k+1,false);
+                await WaitFor(()=>Active?.DocumentTitle=="Fixture","Opening offline player "+k);
+                Midi(0x96 | ((0x46+k)<<8) | (127<<16));
+                await WaitFor(()=>slots[k].Info.supported,"Setting player volume "+k);
+            }
+            var first=views[1];
+            var second=views[2];
+            Switch(0,false);
+            Checks.Require(!first.Visible && !second.Visible,"Both players are hidden");
+            Midi(0xb6 | 31<<8);
+            Midi(0xb6 | 63<<8);
+            await WaitFor(()=>!first.CoreWebView2.IsMuted && second.CoreWebView2.IsMuted,"Fade left");
+            Midi(0xb6 | 31<<8 | 127<<16);
+            Midi(0xb6 | 63<<8 | 127<<16);
+            await WaitFor(()=>first.CoreWebView2.IsMuted && !second.CoreWebView2.IsMuted,"Fade right");
+            Switch(1,false);
+            Checks.Require(first==views[1] && first.Visible && second==views[2],"Retained players");
+            Release(0);
+            Release(1);
+            await WaitFor(()=>!first.CoreWebView2.IsMuted,"Restore active player");
+            Checks.Log("Two offline WebView2 players, MIDI LOAD, hidden faders and release passed.");
+        }
         private async void SmokeUI()
         {
             try
@@ -86,6 +121,7 @@ namespace DeckPort
                 await Task.Delay(500);
                 Checks.Require(Math.Abs(mixer.Cross-.25)<.001,"WebView2 message to native mixer");
                 Checks.Log("Local WebView2, controller simulation and UI bridge passed.");
+                await SmokePlayers();
                 Passed=true;
                 Close();
             }

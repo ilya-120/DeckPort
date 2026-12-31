@@ -12,13 +12,13 @@
     <Company>DeckPort contributors</Company>
     <RootNamespace>DeckPort</RootNamespace>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Web.Extensions" />
-    <PackageReference Include="NAudio.Midi" Version="2.2.1" />
-    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true" />
+    <PackageReference Include="NAudio.Core" Version="[2.2.1]" />
+    <PackageReference Include="NAudio.Midi" Version="[2.2.1]" />
+    <PackageReference Include="NAudio.Wasapi" Version="[2.2.1]" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="[1.0.4443.33]" GeneratePathProperty="true" />
     <Content Include="..\UI\*.js;..\UI\*.html;..\UI\*.css" Link="UI\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\LICENSE;..\THIRD_PARTY_NOTICES.md;NAudio-LICENSE.txt" Link="Notices\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(PkgMicrosoft_Web_WebView2)\LICENSE.txt" Link="Notices\WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />

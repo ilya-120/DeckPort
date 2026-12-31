@@ -98,7 +98,7 @@ namespace DeckPort
         }
         private async void Switch(int target,bool route)
         {
-            if (target<0 || target>3 || mode==target || smoke) return;
+            if (target<0 || target>3 || mode==target) return;
             if (mode!=0 && views[mode]!=null)
             {
                 if (!slots.Any(s=>s.Service==mode)) Pause(mode);
@@ -111,7 +111,7 @@ namespace DeckPort
             var view=views[target];
             if (view==null)
             {
-                view=views[target]=new WebView2 { Visible=false, AllowExternalDrop=false, BackColor=BackColor };
+                view=views[target]=new WebView2 { Visible=false, AllowExternalDrop=false, DefaultBackgroundColor=BackColor };
                 Controls.Add(view);
                 LayoutPlayers();
                 try
@@ -126,7 +126,8 @@ namespace DeckPort
                         for (int k=0;k<2;k++)
                             if (slots[k].Service==target) slots[k]=new Slot { Service=target };
                     };
-                    core.Navigate(URLs[target]);
+                    if (smoke) core.NavigateToString("<title>Fixture</title><audio></audio>");
+                    else core.Navigate(URLs[target]);
                 }
                 catch
                 {
@@ -145,9 +146,11 @@ namespace DeckPort
                 view.BringToFront();
             }
         }
+        private bool OnPlayer(int service, CoreWebView2 core) =>
+            core!=null && (smoke ? core.Source=="about:blank" : IsPlayer(service,core.Source));
         private void Bind(int k)
         {
-            if (mode==0 || !IsPlayer(mode,Active?.Source)) { Toast("Вернитесь в плеер после входа."); return; }
+            if (mode==0 || !OnPlayer(mode,Active)) { Toast("Вернитесь в плеер после входа."); return; }
             if (slots[k].Service==mode) { Release(k); return; }
             if (slots[k].Service!=0) { Toast("Сначала снимите предыдущий плеер."); return; }
             if (slots[1-k].Service==mode) { Toast("Для второй деки выберите другой сервис."); return; }
@@ -168,11 +171,13 @@ namespace DeckPort
             if (core==null) return;
             try
             {
-                if (service!=mode && !slots.Any(s=>s.Service==service)) core.IsMuted=true;
-                if (!IsPlayer(service,core.Source)) return;
-                string reset=restore>=0 ? "("+level+")(1,"+json.Serialize(restore)+");" : "";
+                bool released=!slots.Any(s=>s.Service==service);
+                if (released) core.IsMuted=true;
+                if (!OnPlayer(service,core)) return;
+                string reset=restore>=0 ? LevelCommand(1,restore)+";" : "";
                 await core.ExecuteScriptAsync("(()=>{const kit=location.hostname==='music.apple.com'&&window.MusicKit?.getInstance?.();"+
                     "if(kit?.isPlaying)kit.pause();document.querySelectorAll('audio,video').forEach(m=>m.pause());"+reset+"})()");
+                if (!closing && released && mode==service && !slots.Any(s=>s.Service==service)) core.IsMuted=false;
             }
             catch { Toast("Проверьте паузу на сайте сервиса."); }
         }
@@ -188,11 +193,17 @@ namespace DeckPort
             catch { }
             Toast("Выберите трек и запустите его на сайте сервиса.");
         }
+        private string LevelCommand(double gain,double initial)
+        {
+            string script="("+level+")("+json.Serialize(gain)+","+json.Serialize(initial)+")";
+            // The offline smoke test uses a blank document and only the HTML audio fallback.
+            return smoke ? "((location)=>"+script+")({hostname:'soundcloud.com'})" : script;
+        }
         private async void Sync(Slot slot,double gain)
         {
             if (slot.Busy || (Math.Abs(slot.Sent-gain)<0.0001 && ticks%9!=0)) return;
             var core=views[slot.Service]?.CoreWebView2;
-            if (!IsPlayer(slot.Service,core?.Source)) { slot.Info=new Info(); return; }
+            if (!OnPlayer(slot.Service,core)) { slot.Info=new Info(); return; }
             slot.Busy=true;
             slot.Sent=gain;
             try
@@ -200,7 +211,7 @@ namespace DeckPort
                 // A zero fader additionally mutes this view, even on unsupported site players.
                 bool mute=gain<=0;
                 if (core.IsMuted!=mute) core.IsMuted=mute;
-                var result=await core.ExecuteScriptAsync("("+level+")("+json.Serialize(gain)+","+json.Serialize(slot.Base)+")");
+                var result=await core.ExecuteScriptAsync(LevelCommand(gain,slot.Base));
                 if (closing || result.Length>8192) return;
                 var info=json.Deserialize<Info>(result) ?? new Info();
                 if (slot.Base<0 && info.@base>=0 && info.@base<=1) slot.Base=info.@base;
