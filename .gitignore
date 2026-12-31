@@ -1,0 +1,24 @@
+.build/
+dist/
+.DS_Store
+*.app/
+*.dSYM/
+*.log
+.env
+.env.*
+*.p12
+*.pem
+*.key
+*.mobileprovision
+*.xcuserstate
+xcuserdata/
+
+# Keep local audio and test fixtures out of source control.
+*.wav
+*.aif
+*.aiff
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.aac
