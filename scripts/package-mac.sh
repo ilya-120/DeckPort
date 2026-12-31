@@ -17,7 +17,7 @@ mkdir -p "$work/root"
 ditto --noextattr --norsrc dist/DeckPort.app "$app"
 binary="$app/Contents/MacOS/DeckPort"
 if [ "$arch" = universal ]; then
-  xcrun lipo -verify_arch x86_64 arm64 "$binary"
+  xcrun lipo "$binary" -verify_arch x86_64 arm64
 fi
 mkdir -p "$app/Contents/Resources/Notices"
 cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/Notices/"
